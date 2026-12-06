@@ -27,7 +27,7 @@ on:
 jobs:
   build:
     name: 🐧 ${{ matrix.os.description }} (${{ matrix.architecture[0] }})
-    runs-on: ${{ matrix.architecture[0] == 'amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    runs-on: ${{ matrix.architecture[0] == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -65,23 +65,6 @@ jobs:
             architecture: [ armhf, linux/arm/v7 ]
 
     steps:
-      # Some arm64 runner hosts lack AArch32 support and fail with "exec format error"
-      - name: 🔍 Check 32-bit ARM support
-        id: arm32
-        if: ${{ matrix.architecture[0] == 'armhf' }}
-        run: |
-          if docker run --rm --platform=${{ matrix.architecture[1] }} busybox true; then
-            echo "native=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "native=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: 🔧 Set up QEMU (32-bit ARM fallback)
-        if: ${{ steps.arm32.outputs.native == 'false' }}
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm
-
       - name: ⬇ Checkout hyperion.ng
         uses: actions/checkout@v7
         with:
@@ -117,7 +100,7 @@ jobs:
           architecture: ${{ matrix.architecture[0] }}
           qtVersion: ${{ matrix.os.qt_version }}
           dockerArchitecture: ${{ matrix.architecture[1] }}
-          dockerEntrypoint: ${{ matrix.architecture[0] != 'amd64' && '--entrypoint /usr/bin/env' || '' }}
+          dockerEntrypoint: ${{ matrix.architecture[0] == 'arm64' && '--entrypoint /usr/bin/env' || '' }}
 
       - name: 📦 Upload
         if: ${{ inputs.upload }}
