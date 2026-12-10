@@ -294,14 +294,17 @@ function install_github_package() {
 	shift
 
 	if [ -n "${_NIGHTLY}" ]; then
-		error "GibHub release installation does not support nighly releases."
+		info "Start GitHub nightly release installation."
+		debug "Determine latest nightly release..."
+		releaseApiUrl="${_GITHUB_API_URI}/releases/tags/nightly"
+	else
+		info "Start GitHub release installation."
+		debug "Determine latest release..."
+		releaseApiUrl="${_GITHUB_API_URI}/releases/latest"
 	fi
 
-	info "Start GitHub release installation."
-	debug "Determine latest release..."
-
 	# Determine latest release
-	releaseResponse=$(curl -s "${_GITHUB_API_URI}/releases/latest")
+	releaseResponse=$(curl -s "${releaseApiUrl}")
 	if [ -z "${releaseResponse}" ]; then
 		error "Failed to retrieve the latest GibHub release."
 	fi
@@ -535,14 +538,15 @@ function create_hyperion_service() {
 	service_unit="[Unit]
 Description=Hyperion ambient light systemd service for user %i
 Documentation=https://docs.hyperion-project.org
-Requisite=network.target
 Wants=network-online.target
 After=network-online.target
 After=systemd-resolved.service
+After=multi-user.target
 
 [Service]
 ${envHome}
 Environment=DISPLAY=:0.0
+ExecStartPre=/bin/sh -c 'i=0; while ! pidof kodi.bin >/dev/null && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 3'
 ExecStart=${path}/hyperion/bin/hyperiond --userdata ${homeDirectory}/.hyperion --service
 WorkingDirectory=${path}/hyperion/bin
 User=%i
@@ -552,7 +556,7 @@ Restart=on-failure
 RestartSec=10
 
 [Install]
-WantedBy=multi-user.target"
+WantedBy=kodi.service"
 
 	echo "$service_unit" >${path}/.config/system.d/hyperion@.service
 
