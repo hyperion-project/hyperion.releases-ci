@@ -27,7 +27,7 @@ on:
 jobs:
   build:
     name: 🐧 ${{ matrix.os.description }} (${{ matrix.architecture[0] }})
-    runs-on: ${{ matrix.architecture[0] == 'amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    runs-on: ${{ matrix.architecture[0] == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,7 +100,7 @@ jobs:
           architecture: ${{ matrix.architecture[0] }}
           qtVersion: ${{ matrix.os.qt_version }}
           dockerArchitecture: ${{ matrix.architecture[1] }}
-          dockerEntrypoint: ${{ matrix.architecture[0] != 'amd64' && '--entrypoint /usr/bin/env' || '' }}
+          dockerEntrypoint: ${{ matrix.architecture[0] == 'arm64' && '--entrypoint /usr/bin/env' || '' }}
 
       - name: 📦 Upload
         if: ${{ inputs.upload }}

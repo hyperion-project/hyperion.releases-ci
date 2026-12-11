@@ -60,7 +60,7 @@ runs:
             dch --create --distribution ${{ inputs.codename }} --package 'hyperion' -v '$(echo ${VERSION})~${{ inputs.codename }}' \"\$BUILD_MESSAGE\" && \
             cp -fr LICENSE debian/copyright && \
             sed 's/@ARCHITECTURE@/${{ inputs.architecture }}/g; s/@STANDARDS_VERSION@/$(echo ${VERSION%[-+]*})/g' debian/control.in > debian/control && \
-            debuild -b -uc -us && \
+            debuild --preserve-env -b -uc -us && \
             cp ../hyperion_*.deb ./deploy"
         else
           docker run --rm --platform=${{ inputs.dockerArchitecture }} ${{ inputs.dockerEntrypoint }} \
