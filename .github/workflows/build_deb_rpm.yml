@@ -78,6 +78,7 @@ jobs:
           path: releases-ci
 
       - name: 🔧 Prepare
+        id: prepare
         run: |
           if [[ ${{ matrix.os.distribution }} == @(debian|ubuntu) ]]; then
             cp -r releases-ci/debian ${GITHUB_WORKSPACE}/
@@ -91,6 +92,14 @@ jobs:
             tr -d '\n' < .version > temp && mv temp .version
           fi
 
+          if [[ "${{ matrix.architecture[0] }}" == armhf ]] && ! setarch linux32 true 2>/dev/null; then
+            echo "use_qemu=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 🐳 Set up QEMU
+        if: ${{ steps.qemu_check.outputs.use_qemu == 'true' }}
+        uses: docker/setup-qemu-action@v3
+
       - name: 👷 Build
         uses: ./releases-ci/.github/actions/build
         with:
@@ -100,7 +109,6 @@ jobs:
           architecture: ${{ matrix.architecture[0] }}
           qtVersion: ${{ matrix.os.qt_version }}
           dockerArchitecture: ${{ matrix.architecture[1] }}
-          dockerEntrypoint: ${{ matrix.architecture[0] != 'amd64' && '--entrypoint /usr/bin/env' || '' }}
 
       - name: 📦 Upload
         if: ${{ inputs.upload }}
